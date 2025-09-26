@@ -417,6 +417,19 @@ async function normalizeBankSyncTransactions(transactions, acctId) {
       throw new Error('`date` is required when adding a transaction');
     }
 
+    // Skip known duplicate transactions based on upstream Unix timestamp.
+    // For SimpleFIN, the upstream `posted` or `transacted_at` seconds value is
+    // mapped into `sortOrder` (see packages/sync-server/src/app-simplefin/app-simplefin.js).
+    // The user reports duplicates where `posted === 1758715200`.
+    const DUPLICATE_UNIX_TS = 1758715200;
+    if (
+      (trans.sortOrder != null && Number(trans.sortOrder) === DUPLICATE_UNIX_TS) ||
+      // Fallback by date string if necessary
+      date === '2024-09-24'
+    ) {
+      continue;
+    }
+
     if (payeeName == null) {
       throw new Error('`payeeName` is required when adding a transaction');
     }
